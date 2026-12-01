@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Skyhive · a tower of AI-run companies</title>
+  <meta name="description" content="Spin a 3D tower where every floor is a one-person company run with Pollinations agents. Ride the elevator, step into offices, browse the directory and lease the next floor." />
+  <meta name="theme-color" content="#070b1a" />
+  <meta property="og:title" content="Skyhive · a tower of AI-run companies" />
+  <meta property="og:description" content="Every floor is one person and their AI agents. Ride up, step inside, lease the next office." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/danieljbinns/skyhive/main/screenshot.png" />
+  <meta name="pollinations-app-key" content="pk_A2EKEN1rNZk3a6J8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='20' y='4' width='24' height='56' rx='3' fill='%23131a3a'/%3E%3Cg fill='%23ffd166'%3E%3Crect x='24' y='10' width='6' height='4'/%3E%3Crect x='34' y='16' width='6' height='4'/%3E%3Crect x='24' y='28' width='6' height='4'/%3E%3Crect x='34' y='40' width='6' height='4'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+  <script src="core.js"></script>
+  <script type="module" src="script.js"></script>
+</head>
+<body>
+  <canvas id="scene" aria-label="3D tower. Drag to turn it, pinch or scroll to zoom, tap a floor to ride to it."></canvas>
+  <div id="no3d" class="no3d" hidden>3D is unavailable on this device, so the tower is shown as a list. Everything else works.</div>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Skyhive home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text"><b>Skyhive</b><small>a tower of AI-run companies</small></span>
+    </a>
+    <div class="indicator" aria-live="polite">
+      <span id="ind-arrow" class="ind-arrow">●</span>
+      <span id="ind-floor" class="ind-floor">L</span>
+      <span id="ind-name" class="ind-name">Lobby</span>
+    </div>
+    <div class="auth">
+      <span id="connect-slot"></span>
+      <button id="fallback-connect" class="btn btn-gold" type="button">Connect Pollen</button>
+      <button id="fallback-disconnect" class="btn btn-ghost" type="button" hidden>Disconnect</button>
+      <span id="auth-status" class="auth-status" hidden></span>
+    </div>
+  </header>
+
+  <div class="hint" id="hint">Drag to turn · pinch to zoom · tap a floor</div>
+
+  <aside class="panel" id="panel" aria-label="Tower controls">
+    <button class="grabber" id="grabber" type="button" aria-label="Expand or collapse panel"><span></span></button>
+    <nav class="tabs" role="tablist">
+      <button role="tab" class="tab active" data-tab="elevator" aria-selected="true">🛗 Elevator</button>
+      <button role="tab" class="tab" data-tab="directory" aria-selected="false">📇 Directory</button>
+      <button role="tab" class="tab" data-tab="lease" aria-selected="false">🔑 Lease</button>
+    </nav>
+
+    <section class="tabpane active" id="tab-elevator" role="tabpanel">
+      <div class="floorcard" id="floorcard"></div>
+      <div class="elev-head"><span>Floors</span><span class="muted" id="elev-count"></span></div>
+      <div class="elev-grid" id="elev-grid"></div>
+    </section>
+
+    <section class="tabpane" id="tab-directory" role="tabpanel">
+      <input id="dir-search" class="input" type="search" placeholder="Search companies, owners, agents…" autocomplete="off" />
+      <div class="chips" id="dir-chips"></div>
+      <ol class="dir-list" id="dir-list"></ol>
+    </section>
+
+    <section class="tabpane" id="tab-lease" role="tabpanel">
+      <div class="lease-hero">
+        <div class="lease-badge" id="lease-floor">Floor 15</div>
+        <h2>Lease the next office</h2>
+        <p class="muted">Bring a company idea. You stay the owner, your agents do the daily work and bring finished jobs to you for decisions. They run on your own Pollen.</p>
+      </div>
+      <form id="lease-form" class="lease-form" autocomplete="off">
+        <label>Company name<input class="input" name="name" maxlength="40" required placeholder="e.g. Moonlight Pottery" /></label>
+        <label>Your name (owner)<input class="input" name="owner" maxlength="40" required placeholder="e.g. Daniel" /></label>
+        <label>What does it do?<textarea class="input" name="tagline" maxlength="180" rows="2" required placeholder="Hand-thrown mugs sold online, made to order."></textarea></label>
+        <div class="row2">
+          <label>Category<select class="input" name="category" id="lease-cat"></select></label>
+          <label>Floor colour<input class="input color" type="color" name="color" value="#ffd166" /></label>
+        </div>
+        <fieldset class="roles"><legend>Hire your staff (pick 2–4)</legend><div id="lease-roles"></div></fieldset>
+        <button class="btn btn-gold wide" type="submit">Submit application</button>
+        <p class="fineprint">The building manager reviews your application (an AI call on your Pollen if connected, free otherwise). Your floor is saved in this browser and you get a share link.</p>
+      </form>
+    </section>
+  </aside>
+
+  <section class="office" id="office" hidden aria-modal="true" role="dialog" aria-labelledby="office-name">
+    <div class="office-inner">
+      <header class="office-head">
+        <button class="btn btn-ghost" id="office-close" type="button" aria-label="Back to the tower">← Tower</button>
+        <div class="office-title">
+          <div class="office-floor" id="office-floor">12</div>
+          <div><h2 id="office-name">Company</h2><p id="office-tag" class="muted"></p></div>
+        </div>
+        <div class="office-day"><span id="office-day">Day 1</span><span id="office-clock" class="clock">09:00</span></div>
+      </header>
+
+      <div class="office-actions">
+        <button class="btn btn-gold" id="run-shift" type="button">▶ Run today's shift <small>live · your Pollen</small></button>
+        <button class="btn btn-ghost" id="demo-shift" type="button">⟳ Replay sample shift <small>free</small></button>
+        <button class="btn btn-ghost" id="hire-agents" type="button" hidden>🐝 Hire as Pollinations agents</button>
+        <button class="btn btn-ghost" id="share-floor" type="button" hidden>🔗 Share floor</button>
+        <span class="cost" id="shift-cost"></span>
+      </div>
+
+      <div class="office-grid">
+        <div class="desks" id="desks" aria-label="Agent desks"></div>
+        <div class="inbox-col">
+          <h3>Owner's inbox <span class="count" id="inbox-count">0</span></h3>
+          <p class="muted small" id="owner-line"></p>
+          <div id="inbox" class="inbox"></div>
+          <details class="shipped"><summary>Decided <span class="count" id="shipped-count">0</span></summary><ol id="shipped"></ol></details>
+        </div>
+        <div class="feed-col">
+          <h3>Activity</h3>
+          <ol id="feed" class="feed"></ol>
+          <form id="order-form" class="order-form">
+            <select id="order-agent" class="input" aria-label="Agent"></select>
+            <input id="order-text" class="input" maxlength="200" placeholder="Give an order, e.g. research pricing in Lisbon" />
+            <button class="btn btn-gold" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="modal" id="device-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dev-title">
+    <div class="modal-card">
+      <h3 id="dev-title">Hire real Pollinations agents</h3>
+      <p class="muted">This creates one private <b>prompt agent</b> per staff member in <b>your</b> Pollinations account (<code>/account/agents</code>). Creating agents needs the account-keys permission, which Pollinations only grants through a device login.</p>
+      <ol class="dev-steps">
+        <li>Open <a id="dev-link" href="#" target="_blank" rel="noopener">enter.pollinations.ai/device</a></li>
+        <li>Check the code <b id="dev-code" class="devcode">········</b> and approve.</li>
+        <li>Come back here. Skyhive creates your agents and forgets the key when you close the tab.</li>
+      </ol>
+      <p id="dev-status" class="dev-status">Requesting a code…</p>
+      <div class="modal-actions"><button class="btn btn-ghost" id="dev-cancel" type="button">Cancel</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
