@@ -234,3 +234,6 @@ body.flat #scene{display:none}
 @media (max-width: 520px){ .brand-text{display:none} .indicator{max-width:44vw} .office-title p{display:none} .clock{font-size:17px} .desk .monitor{display:none} }
 @media (max-width: 360px){ .desks{grid-template-columns:1fr} }
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+
+.credit{position:fixed;left:10px;bottom:8px;z-index:5;font:600 11px/1 system-ui,sans-serif;color:var(--muted);background:rgba(7,11,26,.6);border:1px solid var(--line);border-radius:999px;padding:5px 9px;text-decoration:none}
+.credit:hover{color:var(--gold)}
